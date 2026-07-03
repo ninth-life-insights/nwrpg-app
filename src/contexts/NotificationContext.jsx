@@ -7,14 +7,6 @@ import TutorialStepToast from '../components/tutorial/TutorialStepToast';
 import AchievementToast from '../components/achievements/AchievementToast';
 import { useAuth } from './AuthContext';
 import { getNotificationPrefs } from '../services/notificationPrefsService';
-import {
-  hasPermission,
-  showNotification,
-  msUntil,
-  checkAndFirePlanYourDayAlert,
-  checkAndFireDueTodayAlert,
-  // checkAndFireOverdueAlert,
-} from '../services/notificationService';
 
 const NotificationContext = createContext(null);
 
@@ -59,47 +51,14 @@ export const NotificationProvider = ({ children }) => {
     scheduledTimerIds.current = [];
   };
 
-  const scheduleAll = useCallback((prefs) => {
+  // Reminder DELIVERY now lives server-side (api/send-push.js, triggered by an
+  // external cron), so it reaches users even when the app is closed. The old
+  // in-page setTimeout scheduling only fired while the tab was open and would
+  // now double up with the server push, so it's retired. Kept as a no-op that
+  // clears any stragglers so refreshSchedule() and the effects below still work.
+  const scheduleAll = useCallback((_prefs) => {
     clearAllScheduled();
-    if (!prefs?.enabled || !hasPermission()) return;
-
-    if (prefs.planYourDay?.enabled && currentUser) {
-      const id = setTimeout(
-        () => checkAndFirePlanYourDayAlert(currentUser.uid),
-        msUntil(prefs.planYourDay.hour, prefs.planYourDay.minute)
-      );
-      scheduledTimerIds.current.push(id);
-    }
-
-    if (prefs.reviewYourDay?.enabled) {
-      const id = setTimeout(
-        () => showNotification('Today\'s tale is ready', {
-          body: 'Read how your adventure unfolded',
-          url: '/daily-review',
-          tag: 'review-your-day',
-        }),
-        msUntil(prefs.reviewYourDay.hour, prefs.reviewYourDay.minute)
-      );
-      scheduledTimerIds.current.push(id);
-    }
-
-    // Due-today and overdue alerts fire at a fixed 9:00 AM
-    if (prefs.dueTodayAlerts?.enabled && currentUser) {
-      const id = setTimeout(
-        () => checkAndFireDueTodayAlert(currentUser.uid),
-        msUntil(9, 0)
-      );
-      scheduledTimerIds.current.push(id);
-    }
-
-    // if (prefs.overdueAlerts?.enabled && currentUser) {
-    //   const id = setTimeout(
-    //     () => checkAndFireOverdueAlert(currentUser.uid),
-    //     msUntil(9, 0)
-    //   );
-    //   scheduledTimerIds.current.push(id);
-    // }
-  }, [currentUser]);
+  }, []);
 
   // Load prefs and kick off scheduling whenever the logged-in user changes
   useEffect(() => {

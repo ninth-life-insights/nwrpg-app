@@ -28,7 +28,11 @@
       "PowerShell(npx eslint src/pages/reviews/DailyReviewPage.jsx src/pages/reviews/AdventureLogPage.jsx src/components/review/ReviewSummary.jsx)",
       "Bash(npx eslint *)",
       "Bash(git checkout *)",
-      "Bash(npx web-push *)"
+      "Bash(npx web-push *)",
+      "Bash(cp api/send-push.js /tmp/send-push.mjs)",
+      "Bash(cp api/_firebaseAdmin.js /tmp/_fa.mjs)",
+      "Bash(node --check /tmp/send-push.mjs)",
+      "Bash(node --check /tmp/_fa.mjs)"
     ]
   }
 }
