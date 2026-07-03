@@ -19,6 +19,13 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}'],
           maximumFileSizeToCacheInBytes: 5_000_000,
         },
+        // Serve the service worker in dev too, so push subscribe + the push
+        // handler are testable on localhost. Dev-only — production builds emit
+        // the real SW regardless of this flag.
+        devOptions: {
+          enabled: true,
+          type: 'module',
+        },
       }),
     ],
     server: {
