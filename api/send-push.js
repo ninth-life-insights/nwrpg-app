@@ -37,6 +37,22 @@ const DEFAULT_TZ = 'America/New_York';
 const DAILY_TARGET = 3;
 const DUE_TODAY_HOUR = 9; // fixed 9am local, matching the old client behavior
 
+// How long after a slot time we'll still send. Wide enough to absorb missed
+// cron ticks / short downtime, but narrow enough that a morning nudge can't
+// arrive in the evening — e.g. opting in at 3pm must NOT backfire the 8am
+// "plan your day" alert.
+const CATCHUP_WINDOW_MIN = 120;
+
+// Current time in the user's zone, tolerant of a bad/blank tz string so one
+// malformed profile can't throw the whole run off. Returns a dayjs object.
+function localNow(tz) {
+  try {
+    return dayjs().tz(tz || DEFAULT_TZ);
+  } catch {
+    return dayjs().tz(DEFAULT_TZ);
+  }
+}
+
 // Send one payload to every subscription a user has; prune dead endpoints.
 async function sendToUserSubs(db, uid, payloadObj) {
   const subsSnap = await db
@@ -64,39 +80,43 @@ async function sendToUserSubs(db, uid, payloadObj) {
   return { sent, pruned };
 }
 
-// "Plan your day" — read today's daily-mission config. Stay quiet if already
-// fully planned; otherwise nudge with how many are set.
+// "Plan your day" — reads today's daily-mission count to pick the message,
+// mirroring the original client alert exactly (always sends).
 async function buildPlanPayload(db, uid, localToday) {
   const cfg = await db.collection('users').doc(uid)
     .collection('dailyMissions').doc('config').get();
   const data = cfg.exists ? cfg.data() : null;
   const count = (data && data.setForDate === localToday && Array.isArray(data.missionIds))
     ? data.missionIds.length : 0;
-  if (count >= DAILY_TARGET) return null;
+  if (count === 0) {
+    return {
+      title: 'Ready to plan your day?',
+      body: 'Your next mission awaits',
+      url: '/edit-daily-missions',
+      tag: 'plan-your-day',
+    };
+  }
+  if (count < DAILY_TARGET) {
+    return {
+      title: 'Ready to adventure?',
+      body: `${count} of ${DAILY_TARGET} daily missions set`,
+      url: '/edit-daily-missions',
+      tag: 'plan-your-day',
+    };
+  }
   return {
-    title: 'Ready to plan your day?',
-    body: count === 0
-      ? 'Set your top few priorities when you have a minute.'
-      : `${count} of ${DAILY_TARGET} daily missions set.`,
-    url: '/edit-daily-missions',
+    title: 'Ready to adventure?',
+    body: 'Your daily missions are set',
+    url: '/home',
     tag: 'plan-your-day',
   };
 }
 
-// "Review your day" — personalize with today's completion count if we have it.
-async function buildReviewPayload(db, uid, localToday) {
-  const hist = await db.collection('users').doc(uid)
-    .collection('dailyHistory').doc(localToday).get();
-  let body = 'Take a minute to reflect on your day.';
-  if (hist.exists) {
-    const h = hist.data();
-    const done = h.completed ? Object.keys(h.completed).length : 0;
-    const total = Array.isArray(h.selectedMissionIds) ? h.selectedMissionIds.length : 0;
-    if (total > 0) body = `You completed ${done} of ${total} today — write it into your story.`;
-  }
+// "Review your day" — fixed evening nudge, matching the original client copy.
+function buildReviewPayload() {
   return {
     title: "Today's tale is ready",
-    body,
+    body: 'Read how your adventure unfolded',
     url: '/daily-review',
     tag: 'review-your-day',
   };
@@ -138,7 +158,7 @@ async function processUser(db, uid) {
   const profSnap = await db.collection('users').doc(uid).collection('profile').doc('data').get();
   const tz = (profSnap.exists && profSnap.data().timezone) || DEFAULT_TZ;
 
-  const now = dayjs().tz(tz);
+  const now = localNow(tz);
   const localToday = now.format('YYYY-MM-DD');
   const localMin = now.hour() * 60 + now.minute();
   const lastSent = { ...(prefs.lastSent || {}) };
@@ -154,7 +174,7 @@ async function processUser(db, uid) {
     prefs.reviewYourDay?.enabled && {
       key: 'reviewYourDay',
       slot: (prefs.reviewYourDay.hour ?? 20) * 60 + (prefs.reviewYourDay.minute ?? 0),
-      build: () => buildReviewPayload(db, uid, localToday),
+      build: () => buildReviewPayload(),
     },
     prefs.dueTodayAlerts?.enabled && {
       key: 'dueTodayAlerts',
@@ -164,7 +184,12 @@ async function processUser(db, uid) {
   ].filter(Boolean);
 
   for (const type of dueTypes) {
-    if (localMin < type.slot || lastSent[type.key] === localToday) continue;
+    // Fire only inside the window after the slot, and once per local day.
+    // Too-early and too-late (slot passed hours ago) are both skipped, and a
+    // too-late skip intentionally does NOT stamp — nothing was due to send.
+    const minsSinceSlot = localMin - type.slot;
+    if (minsSinceSlot < 0 || minsSinceSlot > CATCHUP_WINDOW_MIN) continue;
+    if (lastSent[type.key] === localToday) continue;
     const payload = await type.build();
     if (payload) {
       const r = await sendToUserSubs(db, uid, payload);

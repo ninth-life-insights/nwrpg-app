@@ -32,7 +32,8 @@
       "Bash(cp api/send-push.js /tmp/send-push.mjs)",
       "Bash(cp api/_firebaseAdmin.js /tmp/_fa.mjs)",
       "Bash(node --check /tmp/send-push.mjs)",
-      "Bash(node --check /tmp/_fa.mjs)"
+      "Bash(node --check /tmp/_fa.mjs)",
+      "Bash(node --check _sp.mjs)"
     ]
   }
 }
