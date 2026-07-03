@@ -31,6 +31,9 @@ export default defineConfig(({ mode }) => {
             proxy.on('proxyReq', (proxyReq) => {
               proxyReq.setHeader('x-api-key', env.ANTHROPIC_API_KEY);
               proxyReq.removeHeader('origin');
+              // The client now sends a Firebase ID token for the prod proxy's
+              // auth check; strip it here so it isn't forwarded to Anthropic.
+              proxyReq.removeHeader('authorization');
             });
           }
         }

@@ -18,6 +18,7 @@ const MAX_WEEKLY_SNAPSHOTS = 156;
 import { db } from './firebase/config';
 import { getUserProfile } from './userService';
 import { withTimeout, AI_TIMEOUT_MS } from '../utils/fetchWithTimeout';
+import { getAuthHeader } from './authToken';
 import dayjs from 'dayjs';
 
 // ─── Read helpers ──────────────────────────────────────────────────────────────
@@ -465,11 +466,13 @@ Rules:
     };
     const systemPrompt = systemPromptByStyle[storyStyle] ?? systemPromptByStyle['balanced'];
 
+    const authHeader = await getAuthHeader();
     const response = await fetch('/api/anthropic', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'anthropic-version': '2023-06-01',
+        ...authHeader,
       },
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
