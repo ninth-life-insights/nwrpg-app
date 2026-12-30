@@ -36,7 +36,25 @@
       "Bash(node --check _sp.mjs)",
       "Bash(cp api/anthropic.js _an.mjs)",
       "Bash(node --check _an.mjs)",
-      "Bash(rm -f _an.mjs)"
+      "Bash(rm -f _an.mjs)",
+      "Bash(node test_prompts.js)",
+      "Bash(python test_prompts.py)",
+      "Bash(pip install *)",
+      "PowerShell(pip install anthropic --quiet)",
+      "PowerShell(python --version)",
+      "PowerShell(python -m pip install anthropic --quiet 2>&1)",
+      "Bash(cat)",
+      "Read(//tmp/**)",
+      "Bash(echo \"---exit $?---\")",
+      "Bash(grep -nE \"^export|^//|^ \\\\* |MAX|slots|3\" services/dailyMissionService.js)",
+      "Bash(grep -nE \"^\\\\s*//|<h[1-3]|className=\\\\\"[a-z-]*\\(title|heading|label|subtext|empty\\)[a-z-]*\\\\\"[^>]*>[^<{]|>[A-Z][A-Za-z ,'!?.&-]{6,}<\" pages/missions/EditDailyMissionsPage.jsx)",
+      "Bash(grep -vE \"^\\\\s*$\")",
+      "Bash(grep -nE \"^\\\\s*//|<h[1-3]|navigate\\\\\\('|import .* from '\\\\.\\\\./components\" pages/HomePage.jsx)",
+      "Bash(grep -nE \"^\\\\s*//|Step|step|<h[1-3]\" pages/reviews/DailyReviewPage.jsx)",
+      "Bash(grep -nE \"^export|^// |^/\\\\*\\\\*| \\\\* \" services/reviewService.js)"
+    ],
+    "additionalDirectories": [
+      "C:\\Users\\Lenovo\\Documents\\Cat's Mind Garden"
     ]
   }
 }

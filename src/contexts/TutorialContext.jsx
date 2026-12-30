@@ -316,12 +316,17 @@ export const TutorialProvider = ({ children }) => {
   // character-created user arrives on /home.
   useEffect(() => {
     if (welcomeSeen !== false) return;
+    // Don't introduce a tutorial that doesn't exist. Accounts created before
+    // the tutorial shipped (and any account whose tutorial quest is missing/
+    // archived) have no active tutorial quest, so they should never see the
+    // intro overlay — mirrors the feature-page resolver's same guard.
+    if (!activeTutorialQuest) return;
     if (location.pathname !== '/home') return;
     if (activeStep) return;
     if (introFiredRef.current) return;
     introFiredRef.current = true;
     openIntroFlow();
-  }, [welcomeSeen, location.pathname, activeStep, openIntroFlow]);
+  }, [welcomeSeen, activeTutorialQuest, location.pathname, activeStep, openIntroFlow]);
 
   // Mark the welcome screen as seen — fires the moment the user advances
   // past it. Idempotent: safe to call repeatedly.

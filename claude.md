@@ -13,6 +13,16 @@ The developer has a UX design background with some coding experience but is new 
 
 Currently in personal-use MVP prototype phase, but with eventual plans to publish and monetize. Balance efficiency now with long-term viability.
 
+## Project Documentation (Obsidian)
+
+Feature docs, bug notes, and the work list live in the developer's Obsidian vault, not this repo: `C:\Users\Lenovo\Documents\Cat's Mind Garden\5 - Projects\` (files prefixed `NWRPG`). The vault's own `CLAUDE.md` has the full conventions and templates — read its "NWRPG documentation system" section before creating or editing notes there.
+
+Keep the docs in step with the code:
+- **Finding a bug** → create a `NWRPG Bug - …` note and link it from its Feature note(s) and `NWRPG Priorities`.
+- **Fixing a bug** → fill in its note (Status, Fixed date, Branch/Commit, Cause, Fix), move it to Fixed in the Feature note, and list it under "Fixed — ready to rename" in Priorities. Don't rename vault files — she does that in Obsidian.
+- **Changing how a feature behaves** → update its `NWRPG Feature - …` note and add a dated Changelog line.
+- **Before working on a feature**, read its Feature note for context, but trust the code over the note if they disagree — and fix the note.
+
 ## Code
 
 - Follow existing file and component structure — don't reorganize without asking.
